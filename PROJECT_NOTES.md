@@ -767,3 +767,41 @@ Vocabulary, Flashcards and Settings were refreshed to the new UI.
 
 **Service worker.** `CACHE_VERSION` v6.4 → v6.5; `main/nav/shortcuts.js` added
 to `SHELL_ASSETS`.
+
+---
+
+## Help video tour (v6.7)
+
+**Film.** The Help guide now opens with a 43-second silent motion-graphics tour
+(`#video-tour`). It has an intro and outro plus six product chapters: Story
+Library, Reader, Vocabulary, Flashcards/Quiz, Stories Studio, and Settings. The
+tour uses the real refreshed Help screenshots and calls out the new filters,
+200-word paging, and recordable shortcuts rather than showing generic UI.
+
+**Files.** The finished assets live in `main/help/assets/videos/`:
+
+- `quick-tour.mp4` — 1920×1080, 30 fps, H.264 High/yuv420p, `+faststart`, no
+  audio, 43.0 s, ~4.3 MB (CRF 24 web encode).
+- `quick-tour-poster.webp` — 1920×1080 still taken from the final video at
+  2.4 s.
+- `quick-tour.en.vtt`, `quick-tour.ar.vtt` — 18 captions each, timed to the
+  same scene beats. English is the default track; Arabic can be selected from
+  the player.
+
+The editable HyperFrames source is kept outside this repository at
+`../istories-quick-tour`, so the site only ships the encoded deliverables.
+
+**Help page.** The six-item transcript above the guide remains a summary; the
+VTT tracks carry the full narration. The video is `preload="metadata"` and uses
+the poster, so the Help page stays light until the visitor presses play.
+
+**Service worker.** `CACHE_VERSION` v6.6 → v6.7. The poster and both VTT tracks
+are still precached in `SHELL_ASSETS`; the MP4 streams on demand so the shell
+does not grow by several megabytes during install.
+
+**Verification.** HyperFrames check: 0 runtime/layout/contrast errors and no
+blocking craft findings. The rendered film is exactly 43.0 s, 1,290 frames.
+The installed web file was probed as H.264 High, 1920×1080, 30 fps, one video
+stream, no audio. Headless Firefox loaded the Help page with `readyState 4`,
+`duration 43`, both caption tracks at 18 cues, and no 404s. The v6.7 service
+worker installed and precached 121 shell assets.

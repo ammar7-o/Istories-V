@@ -209,3 +209,99 @@ body.dark-mode .story-lang-badge {
     color: #6ee7b7;
     border-color: rgba(16, 185, 129, 0.5);
 }
+
+/* ==========================================================================
+   Scrollbars — unified teal & cream (light) / slate & teal (dark)
+   ==========================================================================
+   Uses standard `scrollbar-width` / `scrollbar-color` only when the engine
+   lacks `::-webkit-scrollbar` (Firefox), so Chromium 121+ and WebKit retain
+   full pill-radius, inset-padding, and hover/active tinting.
+   ========================================================================== */
+:root {
+    --ist-scroll-size: 10px;
+    --ist-scroll-size-sm: 8px;
+    --ist-scroll-track: #f2efe6;
+    --ist-scroll-track-inner: transparent;
+    --ist-scroll-thumb: rgba(13, 59, 54, .22);
+    --ist-scroll-thumb-hover: rgba(0, 166, 135, .72);
+    --ist-scroll-thumb-hover: color-mix(in srgb, var(--primary-dark, #00a687) 72%, transparent);
+    --ist-scroll-thumb-active: var(--primary-dark, #00a687);
+}
+
+/* Dark mode is toggled on <body> (body.dark-mode); mirror onto :root via
+   :has() so the root viewport scrollbar matches dark mode too. */
+:root:has(body.dark-mode),
+body.dark-mode {
+    --ist-scroll-track: #111827;
+    --ist-scroll-thumb: rgba(148, 163, 184, .28);
+    --ist-scroll-thumb-hover: rgba(9, 217, 186, .64);
+    --ist-scroll-thumb-hover: color-mix(in srgb, var(--primary, #09d9ba) 64%, transparent);
+    --ist-scroll-thumb-active: var(--primary, #09d9ba);
+}
+
+/* --- Chromium / Safari / WebKit --- */
+*::-webkit-scrollbar {
+    width: var(--ist-scroll-size);
+    height: var(--ist-scroll-size);
+}
+
+/* Slimmer bar inside the sidebar, textareas, code blocks, and inner panels */
+.ist-sidebar__nav::-webkit-scrollbar,
+textarea::-webkit-scrollbar,
+pre::-webkit-scrollbar,
+code::-webkit-scrollbar,
+.level-filter::-webkit-scrollbar,
+.custom-css-modal::-webkit-scrollbar,
+.dictionary-content::-webkit-scrollbar {
+    width: var(--ist-scroll-size-sm);
+    height: var(--ist-scroll-size-sm);
+}
+
+*::-webkit-scrollbar-track {
+    background: var(--ist-scroll-track-inner);
+    border-radius: 9999px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+    background: var(--ist-scroll-track);
+    border-radius: 0;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: var(--ist-scroll-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ist-scroll-thumb-hover);
+}
+
+*::-webkit-scrollbar-thumb:active {
+    background-color: var(--ist-scroll-thumb-active);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* --- Firefox / non-WebKit fallback --- */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--ist-scroll-thumb) var(--ist-scroll-track-inner);
+    }
+
+    html,
+    body {
+        scrollbar-color: var(--ist-scroll-thumb) var(--ist-scroll-track);
+    }
+}

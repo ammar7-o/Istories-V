@@ -424,7 +424,7 @@
         'settings.profileDesc': ['Change the name and photo shown next to your stories', 'غيّر الاسم والصورة الظاهرين بجانب قصصك'],
         'settings.openProfile': ['Open profile', 'فتح الملف الشخصي'],
         'settings.version': ['Version', 'الإصدار'],
-        'settings.versionText': ['IStories 6.6.0 · by Ammar chacal', 'IStories 2.1.0 · بواسطة عمار شقل'],
+        'settings.versionText': ['IStories 6.7.0 · by Ammar chacal', 'IStories 6.7.0 · بواسطة عمار شقل'],
         'settings.refresh': ['Refresh', 'تحديث'],
         'settings.resetPreferences': ['Reset preferences', 'إعادة ضبط التفضيلات'],
         'settings.resetPreferencesDesc': ['Restore theme, colours, reading and feature settings to their defaults. Your stories, words and quizzes are kept.', 'أعد المظهر والألوان والقراءة وإعدادات الميزات إلى افتراضياتها. تبقى قصصك وكلماتك واختباراتك محفوظة.'],
