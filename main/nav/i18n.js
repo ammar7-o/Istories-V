@@ -360,6 +360,8 @@
         'reader.downloadedAs': ['Story downloaded as {filename}', 'تم تنزيل القصة باسم {filename}'],
         'reader.noStoryDownload': ['No story loaded to download', 'لا توجد قصة محمّلة لتنزيلها'],
         'reader.downloadError': ['Error downloading story: ', 'حدث خطأ أثناء تنزيل القصة: '],
+        'reader.highlightMark': ['Highlight color', 'لون التمييز'],
+        'reader.clearMark': ['Remove highlight', 'إزالة التمييز'],
 
         /* Settings */
         'settings.title': ['Settings', 'الإعدادات'],

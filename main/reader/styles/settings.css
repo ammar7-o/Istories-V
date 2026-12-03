@@ -916,24 +916,57 @@ select {
 }
 
 @media print {
-    .watermark{
-        display: flex;
-    }
-    .ist-header{
-        display: none;
-        position: absolute;
-        opacity: 0;
-    }
-    .file-upload-section {
-        display: none;
+    @page {
+        margin: 14mm;
     }
 
-    /* Remove space left by translate widget */
-    body {
+    html,
+    body,
+    body.dark-mode,
+    body:not(.dark-mode) {
         top: 0 !important;
-        background-color: white;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #111827 !important;
         margin: 0 !important;
         padding: 0 !important;
+        --bg: #ffffff;
+        --bg-secondary: #f8fafc;
+        --card-bg: #ffffff;
+        --code-bg: #f1f5f9;
+        --input-bg: #ffffff;
+        --hover: #f8fafc;
+        --text: #111827;
+        --text-light: #475569;
+        --text-lighter: #64748b;
+        --border: #cbd5e1;
+        --border-light: #e2e8f0;
+        --shadow: none;
+    }
+
+    .watermark {
+        display: flex !important;
+        background: transparent !important;
+        color: #111827 !important;
+        border-bottom: 1px solid #cbd5e1 !important;
+    }
+
+    .ist-header,
+    .ist-sidebar,
+    .ist-overlay,
+    .ist-burger,
+    #ist-toast-container,
+    .translation-badge,
+    .file-upload-section,
+    .story-embed,
+    .paragraph--media,
+    .story-text iframe,
+    .story-text video,
+    .story-text audio,
+    .description-body iframe,
+    .description-body video,
+    .description-body audio {
+        display: none !important;
     }
 
     /* Hide the entire reading progress bar completely */
@@ -948,15 +981,27 @@ select {
     }
 
     header {
-        background-color: white;
+        background-color: #ffffff !important;
+        box-shadow: none !important;
     }
 
     .header-content span {
-        color: black;
+        color: #111827 !important;
     }
 
-    .main-content {
-        background-color: white;
+    .main-content,
+    body.ist-docked .main-content,
+    html[dir="rtl"] .main-content,
+    .container {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #111827 !important;
+        padding-inline: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin: 0 auto !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
     }
 
     .no-translation {
@@ -970,6 +1015,7 @@ select {
     .translate-result button,
     .translation-lang,
     #settings-overlay,
+    .css-modal-overlay,
     .dictionary-popup,
     .modal-overlay,
     .custom-css-modal,
@@ -983,26 +1029,73 @@ select {
     }
 
     .paragraph {
-        margin-bottom: 0em !important;
+        margin-bottom: 0.7em !important;
+        background: transparent !important;
+        color: #111827 !important;
+        border-left-color: transparent !important;
+        box-shadow: none !important;
         page-break-inside: avoid;
     }
 
-    .translation-prg {
-        color: black !important;
+    .translation-prg,
+    .translate-result {
+        background: #f8fafc !important;
+        color: #111827 !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
         font-size: 1em !important;
     }
 
-    /* Ensure story takes full width */
-    #storyPage {
-        background-color: white;
-        color: black;
+    /* Ensure story takes full width on clean white paper */
+    #storyPage,
+    #descriptionPage,
+    .description-panel {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #111827 !important;
+        box-shadow: none !important;
         margin: 0 !important;
-        padding: 20px !important;
+        padding: 12px 16px !important;
     }
 
     .story-text-container {
-        background-color: white;
-        color: black;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+        border: 0 !important;
+        padding: 8px 0 !important;
+    }
+
+    .story-text,
+    .story-text .md-p,
+    .story-text .md-heading,
+    .story-text .md-list,
+    .story-text .md-table,
+    .story-text .md-table td {
+        color: #111827 !important;
+        background: transparent !important;
+    }
+
+    .story-text .md-pre,
+    .story-text .md-code,
+    .story-text .md-blockquote,
+    .story-text .md-table th {
+        background: #f8fafc !important;
+        background-color: #f8fafc !important;
+        color: #111827 !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+    }
+
+    .paragraph .mark,
+    .paragraph mark,
+    #lvl,
+    #lvlcefr,
+    #lvlLang,
+    .user-story-badge {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
     /* Prevent page breaks inside paragraphs */

@@ -2264,3 +2264,160 @@ body {
         margin-right: 0;
     }
 }
+
+/* ==========================================================================
+   Markdown Formatting Toolbar & Rich Story Preview
+   ========================================================================== */
+.md-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-secondary, #f4f1ea);
+}
+
+.md-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.md-toolbar button:hover {
+    background: color-mix(in srgb, var(--primary, #09d9ba) 14%, transparent);
+    border-color: color-mix(in srgb, var(--primary, #09d9ba) 35%, transparent);
+    color: var(--primary-dark, var(--primary));
+}
+
+.md-toolbar-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+}
+
+.md-toolbar .md-mark-color-select {
+    width: auto !important;
+    min-width: 82px;
+    height: 28px;
+    padding: 2px 8px !important;
+    font-size: 0.8rem !important;
+    border-radius: 6px !important;
+}
+
+.preview-text {
+    max-height: 280px;
+}
+
+.preview-text .md-preview-block + .md-preview-block {
+    margin-top: 10px;
+}
+
+.preview-text .md-heading {
+    margin: 6px 0 4px;
+    font-weight: 800;
+}
+
+.preview-text .md-blockquote {
+    margin: 6px 0;
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--primary, #09d9ba);
+    background: color-mix(in srgb, var(--primary, #09d9ba) 8%, transparent);
+    border-radius: 0 6px 6px 0;
+}
+
+.preview-text .md-list {
+    margin: 6px 0;
+    padding-inline-start: 1.4em;
+}
+
+.preview-text .md-pre {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #1e293b;
+    color: #e2e8f0;
+    overflow-x: auto;
+    font-size: 0.85rem;
+}
+
+.preview-text .md-code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--code-bg, rgba(15, 23, 42, 0.08));
+    font-size: 0.88em;
+}
+
+.preview-text .md-img {
+    max-width: 100%;
+    max-height: 220px;
+    display: block;
+    margin: 8px auto;
+    border-radius: 6px;
+}
+
+.preview-text .story-embed {
+    margin: 8px auto;
+    width: 100%;
+}
+
+.preview-text .story-embed--iframe {
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #000;
+}
+
+.preview-text .story-embed--iframe iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+}
+
+.preview-text .story-embed--video video {
+    width: 100%;
+    max-height: 240px;
+    border-radius: 8px;
+    background: #000;
+    display: block;
+}
+
+.preview-text .mark,
+.preview-text mark {
+    --mark-color: #ff7b00;
+    background: color-mix(in srgb, var(--mark-color) 20%, transparent);
+    border-bottom: 2px dashed var(--mark-color);
+    color: inherit;
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.preview-text .mark.mark-yellow, .preview-text mark.mark-yellow { --mark-color: #eab308; }
+.preview-text .mark.mark-orange, .preview-text mark.mark-orange { --mark-color: #ff7b00; }
+.preview-text .mark.mark-amber,  .preview-text mark.mark-amber  { --mark-color: #d97706; }
+.preview-text .mark.mark-red,    .preview-text mark.mark-red    { --mark-color: #ef4444; }
+.preview-text .mark.mark-rose,   .preview-text mark.mark-rose   { --mark-color: #f43f5e; }
+.preview-text .mark.mark-pink,   .preview-text mark.mark-pink   { --mark-color: #ec4899; }
+.preview-text .mark.mark-purple, .preview-text mark.mark-purple { --mark-color: #a855f7; }
+.preview-text .mark.mark-indigo, .preview-text mark.mark-indigo { --mark-color: #6366f1; }
+.preview-text .mark.mark-blue,   .preview-text mark.mark-blue   { --mark-color: #3b82f6; }
+.preview-text .mark.mark-cyan,   .preview-text mark.mark-cyan   { --mark-color: #06b6d4; }
+.preview-text .mark.mark-teal,   .preview-text mark.mark-teal   { --mark-color: #00a687; }
+.preview-text .mark.mark-green,  .preview-text mark.mark-green  { --mark-color: #22c55e; }
+.preview-text .mark.mark-lime,   .preview-text mark.mark-lime   { --mark-color: #84cc16; }
+.preview-text .mark.mark-brown,  .preview-text mark.mark-brown  { --mark-color: #a16207; }
+.preview-text .mark.mark-gray,   .preview-text mark.mark-gray   { --mark-color: #64748b; }
+.preview-text .mark.mark-slate,  .preview-text mark.mark-slate  { --mark-color: #64748b; }

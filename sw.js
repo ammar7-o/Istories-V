@@ -128,6 +128,7 @@ const SHELL_ASSETS = [
   './tools/main.js',
   './tools/style.css',
   './database/database/main.js',
+  './database/database/interactive-stories.js',
   './database/database/more/more.js',
   './database/database/example-translations.js',
   './database/data.json',

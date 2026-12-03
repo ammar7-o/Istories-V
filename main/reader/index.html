@@ -384,7 +384,7 @@
                         <span class="setting-desc">Enable translated words</span>
                     </div>
                     <label class="switch">
-                        <input type="checkbox" id="NoTranslatedWords">
+                        <input type="checkbox" id="NoTranslatedWords" checked>
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -587,6 +587,27 @@
                             </button>
                             <button id="googleTranslateBtn" title="Translate" class="btns" title="Translate on Google">
                                 <i class="fas fa-language"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dictionary-mark-bar" id="dictionaryMarkBar">
+                        <span class="dictionary-mark-label">
+                            <i class="fas fa-highlighter" aria-hidden="true"></i>
+                            <span data-i18n="reader.highlightMark">Highlight color</span>
+                        </span>
+                        <div class="dictionary-mark-swatches" role="group" aria-label="Mark colors">
+                            <button type="button" class="mark-swatch" data-mark-color="yellow" style="--swatch-color: #eab308;" title="Yellow" aria-label="Yellow highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="orange" style="--swatch-color: #ff7b00;" title="Orange" aria-label="Orange highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="green" style="--swatch-color: #22c55e;" title="Green" aria-label="Green highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="teal" style="--swatch-color: #09d9ba;" title="Teal" aria-label="Teal highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="cyan" style="--swatch-color: #06b6d4;" title="Cyan" aria-label="Cyan highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="blue" style="--swatch-color: #3b82f6;" title="Blue" aria-label="Blue highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="purple" style="--swatch-color: #a855f7;" title="Purple" aria-label="Purple highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="pink" style="--swatch-color: #ec4899;" title="Pink" aria-label="Pink highlight"></button>
+                            <button type="button" class="mark-swatch" data-mark-color="red" style="--swatch-color: #ef4444;" title="Red" aria-label="Red highlight"></button>
+                            <button type="button" class="mark-swatch mark-swatch--clear" id="clearMarkBtn" data-i18n-title="reader.clearMark" title="Remove highlight" aria-label="Remove highlight">
+                                <i class="fas fa-times" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>

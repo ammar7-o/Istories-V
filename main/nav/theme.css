@@ -305,3 +305,25 @@ body::-webkit-scrollbar-track {
         scrollbar-color: var(--ist-scroll-thumb) var(--ist-scroll-track);
     }
 }
+
+/* Ensure shared shell chrome & dark-mode canvases never print dark boxes */
+@media print {
+    html,
+    body,
+    body.dark-mode {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+
+    .ist-header,
+    .ist-sidebar,
+    .ist-overlay,
+    .ist-burger,
+    #ist-toast-container {
+        display: none !important;
+    }
+
+    body.ist-docked .main-content {
+        padding-inline-start: 0 !important;
+    }
+}

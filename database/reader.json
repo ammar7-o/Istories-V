@@ -1,8 +1,9 @@
 {
   "files": [
     "/database/database/main.js",
+    "/database/database/interactive-stories.js",
     "/database/database/more/more.js",
     "/database/database/example-translations.js",
-      "/database/database/Vocabulary-level1.js"
+    "/database/database/Vocabulary-level1.js"
   ]
 }

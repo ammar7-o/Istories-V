@@ -446,7 +446,11 @@ function createStoryCard(story, options = {}) {
         ? highlightSearchMatch(story.title, options.query)
         : story.title;
 
-    const firstParagraph = (story.content && story.content[0]) ? story.content[0] : '';
+    const rawFirst = (story.content && story.content[0]) ? story.content[0] : '';
+    let firstParagraph = window.IStoriesMarkdown ? window.IStoriesMarkdown.strip(rawFirst) : rawFirst;
+    if (!firstParagraph && window.IStoriesMarkdown && Array.isArray(story.content)) {
+        firstParagraph = window.IStoriesMarkdown.strip(story.content);
+    }
     const wordsText = story.wordCount
         ? istText('library.wordsCount', { count: story.wordCount }, `${story.wordCount} words`)
         : 'N/A words';

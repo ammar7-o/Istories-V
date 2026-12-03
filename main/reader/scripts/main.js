@@ -850,7 +850,8 @@ function resolveStoryDirection(story) {
     const content = story && Array.isArray(story.content)
         ? story.content
         : [story && story.content ? story.content : ''];
-    const sample = [story && story.title ? story.title : ''].concat(content).join(' ');
+    const rawSample = [story && story.title ? story.title : ''].concat(content).join(' ');
+    const sample = window.IStoriesMarkdown ? window.IStoriesMarkdown.strip(rawSample) : rawSample;
 
     if (typeof detectTextDirection === 'function') {
         return detectTextDirection(sample, story && story.lang);
@@ -868,55 +869,30 @@ function readerText(key, vars, fallback) {
 }
 
 // Read the single description field. It contains the description text and,
-// for lessons that have one, the YouTube iframe markup.
+// for lessons that have one, the YouTube iframe markup or Markdown.
 function getStoryDescription(story) {
     const text = story && (story.description || story['description-en']);
     return { text: text || '', lang: (story && story.lang) || 'en' };
 }
 
-// Render description text as paragraphs; raw HTML is never injected as-is.
-function appendDescriptionText(container, text) {
-    String(text || '').split(/\n{2,}/).forEach(part => {
+// Render description content with Markdown, videos, iframes, and marks.
+function renderDescriptionContent(container, raw, fallbackTitle) {
+    if (window.IStoriesMarkdown) {
+        container.innerHTML = window.IStoriesMarkdown.render(raw);
+        container.querySelectorAll('iframe').forEach(function (iframe) {
+            if (!iframe.title || iframe.title === 'Embedded content') {
+                iframe.title = fallbackTitle || readerText('reader.lessonVideo', null, 'Lesson video');
+            }
+        });
+        return;
+    }
+    String(raw || '').split(/\n{2,}/).forEach(part => {
         const value = part.trim();
         if (!value) return;
         const paragraph = document.createElement('p');
         paragraph.textContent = value;
         container.appendChild(paragraph);
     });
-}
-
-// Turn an <iframe> found inside the description into a responsive embed.
-function appendDescriptionIframe(container, tag, fallbackTitle) {
-    const srcMatch = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
-    const titleMatch = tag.match(/\btitle\s*=\s*["']([^"']*)["']/i);
-    const videoMatch = srcMatch && srcMatch[1].match(
-        /(?:youtube(?:-nocookie)?\.com\/embed\/|youtu\.be\/|[?&]v=)([A-Za-z0-9_-]{11})/
-    );
-    if (!videoMatch) return;
-
-    const iframe = document.createElement('iframe');
-    iframe.src = 'https://www.youtube.com/embed/' + videoMatch[1] + '?rel=0';
-    iframe.title = (titleMatch && titleMatch[1]) || fallbackTitle ||
-        readerText('reader.lessonVideo', null, 'Lesson video');
-    iframe.loading = 'lazy';
-    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.setAttribute('allowfullscreen', '');
-    container.appendChild(iframe);
-}
-
-// Split the description around any iframe markup it contains.
-function renderDescriptionContent(container, raw, fallbackTitle) {
-    const iframePattern = /<iframe\b[^>]*\/?>(?:[\s\S]*?<\/iframe>)?/gi;
-    let lastIndex = 0;
-    let match;
-
-    while ((match = iframePattern.exec(raw))) {
-        appendDescriptionText(container, raw.slice(lastIndex, match.index));
-        appendDescriptionIframe(container, match[0], fallbackTitle);
-        lastIndex = match.index + match[0].length;
-    }
-
-    appendDescriptionText(container, raw.slice(lastIndex));
 }
 
 function renderDescription(story) {
@@ -1051,24 +1027,46 @@ function displayStory(story) {
     storyText.setAttribute('dir', storyDir);
     storyText.setAttribute('lang', storyLang);
 
-    const paragraphs = Array.isArray(story.content) ? story.content : [String(story.content || '')];
-    paragraphs.forEach(paragraph => {
+    const paragraphs = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.splitParagraphs(story.content)
+        : (Array.isArray(story.content) ? story.content : [String(story.content || '')]);
+
+    paragraphs.forEach((paragraph, index) => {
         const p = document.createElement('div');
         p.className = 'paragraph';
+        p.dataset.paragraphIndex = String(index);
+
+        const plainParagraph = window.IStoriesMarkdown
+            ? window.IStoriesMarkdown.strip(paragraph)
+            : paragraph;
 
         // Per-paragraph detection keeps mixed-language stories readable while
         // inheriting the story direction for normal paragraphs.
         const paragraphDir = typeof detectTextDirection === 'function'
-            ? detectTextDirection(paragraph, storyLang, storyDir)
+            ? detectTextDirection(plainParagraph || paragraph, storyLang, storyDir)
             : storyDir;
         p.setAttribute('dir', paragraphDir);
         p.setAttribute('lang', storyLang);
 
-        p.innerHTML = makeWordsClickable(paragraph, { debug: false, lang: storyLang });
+        const renderedHtml = window.IStoriesMarkdown
+            ? window.IStoriesMarkdown.renderParagraph(paragraph)
+            : paragraph;
+
+        p.innerHTML = makeWordsClickable(renderedHtml, { debug: false, lang: storyLang });
+
+        if (!p.textContent.trim()) {
+            if (p.querySelector('iframe, video, audio, img')) {
+                p.classList.add('paragraph--media');
+            } else if (p.querySelector('hr')) {
+                p.classList.add('paragraph--divider');
+            }
+        }
+
         storyText.appendChild(p);
     });
 
     setupWordInteractions();
+    applySavedUserMarks();
     updateReadingProgress();
 
     // Populate the Description tab from the story payload (description,
@@ -1125,7 +1123,10 @@ function makeWordsClickable(htmlString, options = {}) {
     const container = document.createElement('div');
     container.innerHTML = htmlString;
 
-    const skipTags = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA']);
+    const skipTags = new Set([
+        'SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA',
+        'IFRAME', 'VIDEO', 'AUDIO', 'SOURCE', 'TRACK', 'SVG', 'NOSCRIPT'
+    ]);
 
 
     /**
@@ -1321,6 +1322,235 @@ if (storyText) {
     });
 }
 
+// -----------------------------------------------------------------------------
+// Interactive multi-color marks (reader highlighting, persisted per story)
+// -----------------------------------------------------------------------------
+function getStoryMarksStorageKey() {
+    const info = getStoryIdFromUrl();
+    const id = currentStory && currentStory.id != null ? currentStory.id : info.id;
+    const isUser = currentStory ? !!currentStory.isUserStory : !!info.isUserStory;
+    return 'istories_marks_' + (isUser ? 'user_' : 'base_') + String(id || 'default');
+}
+
+function loadSavedUserMarks() {
+    try {
+        const raw = localStorage.getItem(getStoryMarksStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveUserMarks(marks) {
+    try {
+        localStorage.setItem(getStoryMarksStorageKey(), JSON.stringify(marks || []));
+    } catch (e) {
+        console.warn('Could not save story marks:', e);
+    }
+}
+
+function getParagraphReadableTextNodes(paragraphEl) {
+    if (!paragraphEl) return [];
+    const nodes = [];
+    const walker = document.createTreeWalker(
+        paragraphEl,
+        NodeFilter.SHOW_TEXT,
+        {
+            acceptNode: function (node) {
+                if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
+                const parent = node.parentElement;
+                if (!parent) return NodeFilter.FILTER_REJECT;
+                if (parent.closest('.paragraph-buttons, .translate-result, pre, code, iframe, video, audio, script, style')) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        }
+    );
+    let n;
+    while ((n = walker.nextNode())) {
+        nodes.push(n);
+    }
+    return nodes;
+}
+
+function getOffsetsForElement(paragraphEl, targetEl) {
+    if (!paragraphEl || !targetEl || !paragraphEl.contains(targetEl)) return null;
+    const nodes = getParagraphReadableTextNodes(paragraphEl);
+    let offset = 0;
+    let start = -1;
+    let end = -1;
+    for (let i = 0; i < nodes.length; i++) {
+        const len = nodes[i].nodeValue.length;
+        if (targetEl.contains(nodes[i])) {
+            if (start === -1) start = offset;
+            end = offset + len;
+        }
+        offset += len;
+    }
+    return start !== -1 && end > start ? { start, end } : null;
+}
+
+function getOffsetsForRange(paragraphEl, range) {
+    if (!paragraphEl || !range) return null;
+    const nodes = getParagraphReadableTextNodes(paragraphEl);
+    let offset = 0;
+    let start = -1;
+    let end = -1;
+    for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const len = node.nodeValue.length;
+        let nodeStart = 0;
+        let nodeEnd = len;
+        let intersects = false;
+
+        if (typeof range.intersectsNode === 'function') {
+            intersects = range.intersectsNode(node);
+        }
+        if (intersects) {
+            if (node === range.startContainer) nodeStart = range.startOffset;
+            if (node === range.endContainer) nodeEnd = range.endOffset;
+            if (nodeEnd > nodeStart) {
+                if (start === -1) start = offset + nodeStart;
+                end = offset + nodeEnd;
+            }
+        }
+        offset += len;
+    }
+    return start !== -1 && end > start ? { start, end } : null;
+}
+
+function applyMarkVisual(paragraphEl, markRecord) {
+    if (!paragraphEl || !markRecord || markRecord.end <= markRecord.start) return;
+    const nodes = getParagraphReadableTextNodes(paragraphEl);
+    let offset = 0;
+
+    for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const len = node.nodeValue.length;
+        const nodeStart = offset;
+        const nodeEnd = offset + len;
+        offset = nodeEnd;
+
+        if (nodeEnd <= markRecord.start || nodeStart >= markRecord.end) continue;
+
+        const sliceStart = Math.max(0, markRecord.start - nodeStart);
+        const sliceEnd = Math.min(len, markRecord.end - nodeStart);
+        if (sliceEnd <= sliceStart) continue;
+
+        // Avoid double-wrapping an identical mark id
+        if (node.parentElement && node.parentElement.closest('.ist-user-mark[data-mark-id="' + markRecord.id + '"]')) {
+            continue;
+        }
+
+        const val = node.nodeValue;
+        const frag = document.createDocumentFragment();
+        if (sliceStart > 0) frag.appendChild(document.createTextNode(val.slice(0, sliceStart)));
+
+        const markEl = document.createElement('mark');
+        markEl.className = 'mark mark-' + markRecord.color + ' ist-user-mark';
+        markEl.setAttribute('data-mark-color', markRecord.color);
+        markEl.setAttribute('data-mark-id', markRecord.id);
+        markEl.textContent = val.slice(sliceStart, sliceEnd);
+        frag.appendChild(markEl);
+
+        if (sliceEnd < len) frag.appendChild(document.createTextNode(val.slice(sliceEnd)));
+        if (node.parentNode) node.parentNode.replaceChild(frag, node);
+    }
+}
+
+function removeMarkVisual(markId) {
+    if (!storyText || !markId) return;
+    storyText.querySelectorAll('mark.ist-user-mark[data-mark-id="' + CSS.escape(String(markId)) + '"]').forEach(el => {
+        const parent = el.parentNode;
+        if (!parent) return;
+        while (el.firstChild) {
+            parent.insertBefore(el.firstChild, el);
+        }
+        parent.removeChild(el);
+        parent.normalize();
+    });
+}
+
+function applySavedUserMarks() {
+    if (!storyText) return;
+    const marks = loadSavedUserMarks();
+    if (!marks.length) return;
+    const paras = storyText.querySelectorAll('.paragraph');
+    marks.forEach(m => {
+        const p = paras[m.pIndex];
+        if (p) applyMarkVisual(p, m);
+    });
+}
+
+function findOverlappingUserMarks(pIndex, start, end) {
+    return loadSavedUserMarks().filter(m =>
+        m.pIndex === pIndex && m.start < end && m.end > start
+    );
+}
+
+function syncDictionaryMarkBar(markTarget) {
+    const bar = document.getElementById('dictionaryMarkBar');
+    if (!bar) return;
+
+    const swatches = bar.querySelectorAll('.mark-swatch[data-mark-color]');
+    swatches.forEach(btn => btn.classList.remove('is-active'));
+
+    if (!markTarget) return;
+    const overlapping = findOverlappingUserMarks(markTarget.pIndex, markTarget.start, markTarget.end);
+    if (overlapping.length > 0) {
+        const activeColor = overlapping[overlapping.length - 1].color;
+        const matchBtn = bar.querySelector('.mark-swatch[data-mark-color="' + activeColor + '"]');
+        if (matchBtn) matchBtn.classList.add('is-active');
+    } else if (markTarget.authorColor) {
+        const authorBtn = bar.querySelector('.mark-swatch[data-mark-color="' + markTarget.authorColor + '"]');
+        if (authorBtn) authorBtn.classList.add('is-active');
+    }
+}
+
+function setMarkOnCurrentTarget(color) {
+    if (!currentWordData || !currentWordData.markTarget || !storyText) {
+        showNotification('Select a word or phrase in the story first.', 'info');
+        return;
+    }
+    const target = currentWordData.markTarget;
+    const paras = storyText.querySelectorAll('.paragraph');
+    const paragraphEl = paras[target.pIndex];
+    if (!paragraphEl) return;
+
+    const existing = loadSavedUserMarks();
+    const overlapping = existing.filter(m =>
+        m.pIndex === target.pIndex && m.start < target.end && m.end > target.start
+    );
+    const sameSingleColor = color && overlapping.length === 1 &&
+        overlapping[0].color === color &&
+        overlapping[0].start === target.start &&
+        overlapping[0].end === target.end;
+
+    // Remove any overlapping user marks first
+    const kept = existing.filter(m => {
+        const hit = m.pIndex === target.pIndex && m.start < target.end && m.end > target.start;
+        if (hit) removeMarkVisual(m.id);
+        return !hit;
+    });
+
+    if (color && !sameSingleColor) {
+        const newMark = {
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            pIndex: target.pIndex,
+            start: target.start,
+            end: target.end,
+            color: color
+        };
+        kept.push(newMark);
+        applyMarkVisual(paragraphEl, newMark);
+    }
+
+    saveUserMarks(kept);
+    syncDictionaryMarkBar(target);
+}
+
 // Validate word data
 function validateWordData(wordData) {
     if (!wordData || typeof wordData !== 'object') return false;
@@ -1330,6 +1560,37 @@ function validateWordData(wordData) {
 // Show dictionary popup
 function showDictionary(word, element, isTextSelection = false) {
     if (!word) return;
+
+    // Capture mark target (paragraph index + character offsets) before DOM/selection changes
+    let markTarget = null;
+    if (isTextSelection) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+            const range = sel.getRangeAt(0);
+            const anchorEl = range.commonAncestorContainer.nodeType === 1
+                ? range.commonAncestorContainer
+                : range.commonAncestorContainer.parentElement;
+            const paraEl = anchorEl ? anchorEl.closest('.paragraph') : null;
+            if (paraEl) {
+                const pIndex = Number(paraEl.dataset.paragraphIndex);
+                const offsets = getOffsetsForRange(paraEl, range);
+                if (!isNaN(pIndex) && offsets) {
+                    markTarget = { pIndex, start: offsets.start, end: offsets.end };
+                }
+            }
+        }
+    } else if (element) {
+        const paraEl = element.closest('.paragraph');
+        if (paraEl) {
+            const pIndex = Number(paraEl.dataset.paragraphIndex);
+            const offsets = getOffsetsForElement(paraEl, element);
+            const authorMark = element.closest('.mark:not(.ist-user-mark)');
+            const authorColor = authorMark ? (authorMark.getAttribute('data-mark-color') || '') : '';
+            if (!isNaN(pIndex) && offsets) {
+                markTarget = { pIndex, start: offsets.start, end: offsets.end, authorColor };
+            }
+        }
+    }
 
     // First, check if we have user translations for this story
     const storyInfo = getStoryIdFromUrl();
@@ -1470,8 +1731,10 @@ function showDictionary(word, element, isTextSelection = false) {
         element: wordElement,
         hasTranslation: !!wordData,
         wordData: wordData,
-        isCustomTranslation: wordData?.source === 'user_story'
+        isCustomTranslation: wordData?.source === 'user_story',
+        markTarget: markTarget
     };
+    syncDictionaryMarkBar(markTarget);
 
     // Refresh the horizontal photo page for the selected word.
     if (window.IStoriesDictionaryPhoto) {
@@ -1995,21 +2258,23 @@ function applyTheme() {
 // ----------------------------------------------------
 // Helper: count total words in story content array
 function countWords(contentArray) {
-    if (!Array.isArray(contentArray)) return 0;
-    return contentArray.reduce((total, paragraph) => {
-        const words = (paragraph || '').trim().split(/\s+/).filter(Boolean);
+    const arr = Array.isArray(contentArray) ? contentArray : [String(contentArray || '')];
+    return arr.reduce((total, paragraph) => {
+        const plain = window.IStoriesMarkdown ? window.IStoriesMarkdown.strip(paragraph) : (paragraph || '');
+        const words = plain.trim().split(/\s+/).filter(Boolean);
         return total + words.length;
     }, 0);
 }
 
 // Helper: extract unique words from story content array
 function extractStoryWords(contentArray) {
-    if (!Array.isArray(contentArray)) return [];
+    const arr = Array.isArray(contentArray) ? contentArray : [String(contentArray || '')];
     const wordPattern = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[''\-][A-Za-zÀ-ÖØ-öø-ÿ]+)*/g;
     const seen = new Set();
     const words = [];
-    contentArray.forEach(paragraph => {
-        const matches = (paragraph || '').match(wordPattern) || [];
+    arr.forEach(paragraph => {
+        const plain = window.IStoriesMarkdown ? window.IStoriesMarkdown.strip(paragraph) : (paragraph || '');
+        const matches = plain.match(wordPattern) || [];
         matches.forEach(word => {
             const key = word.toLowerCase();
             if (!seen.has(key)) {
@@ -2147,7 +2412,14 @@ function startAudio() {
     }
     if (!currentStory) return;
 
-    const utterance = speakText(currentStory.content.join(' '), currentStory.lang || 'en', {
+    const rawText = Array.isArray(currentStory.content)
+        ? currentStory.content.join(' ')
+        : String(currentStory.content || '');
+    const spokenText = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.strip(rawText)
+        : rawText;
+
+    const utterance = speakText(spokenText, currentStory.lang || 'en', {
         rate: 0.9,
         pitch: 1,
         volume: 1,
@@ -2338,6 +2610,23 @@ function setupEventListeners() {
     if (googleSearchBtn) googleSearchBtn.addEventListener('click', searchOnGoogle);
     if (listenWordBtn) listenWordBtn.addEventListener('click', listenToWord);
     if (googleTranslateBtn) googleTranslateBtn.addEventListener('click', translateOnGoogle);
+
+    const markBar = document.getElementById('dictionaryMarkBar');
+    if (markBar) {
+        markBar.addEventListener('click', (e) => {
+            const clearBtn = e.target.closest('#clearMarkBtn');
+            if (clearBtn) {
+                e.stopPropagation();
+                setMarkOnCurrentTarget('');
+                return;
+            }
+            const swatch = e.target.closest('.mark-swatch[data-mark-color]');
+            if (swatch) {
+                e.stopPropagation();
+                setMarkOnCurrentTarget(swatch.getAttribute('data-mark-color'));
+            }
+        });
+    }
 
     navTabs.forEach(tab => {
         tab.addEventListener('click', () => {

@@ -163,6 +163,85 @@ function setupAddStoriesListeners() {
             }
         });
     }
+
+    initStoryMarkdownToolbars();
+}
+
+/**
+ * Wire compact Markdown, colored-mark, and media-embed insertion toolbars
+ * above #storyContent and #editStoryContent.
+ */
+function initStoryMarkdownToolbars() {
+    document.querySelectorAll('[data-md-toolbar]').forEach(toolbar => {
+        const targetId = toolbar.getAttribute('data-md-toolbar');
+        const textarea = document.getElementById(targetId);
+        if (!textarea || toolbar.dataset.wired) return;
+        toolbar.dataset.wired = '1';
+
+        const colorSelect = toolbar.querySelector('.md-mark-color-select');
+
+        toolbar.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-md-action]');
+            if (!btn) return;
+            e.preventDefault();
+
+            const action = btn.getAttribute('data-md-action');
+            const start = textarea.selectionStart || 0;
+            const end = textarea.selectionEnd || 0;
+            const value = textarea.value;
+            const selected = value.slice(start, end);
+
+            let insert = '';
+            let cursorStart = start;
+            let cursorEnd = start;
+
+            const wrap = (prefix, suffix, fallback) => {
+                const body = selected || fallback;
+                insert = prefix + body + suffix;
+                cursorStart = start + prefix.length;
+                cursorEnd = cursorStart + body.length;
+            };
+
+            const linePrefix = (prefix, fallback) => {
+                const needNewline = start > 0 && value[start - 1] !== '\n';
+                const lead = needNewline ? '\n' : '';
+                const body = selected || fallback;
+                insert = lead + prefix + body;
+                cursorStart = start + lead.length + prefix.length;
+                cursorEnd = cursorStart + body.length;
+            };
+
+            switch (action) {
+                case 'bold': wrap('**', '**', 'bold text'); break;
+                case 'italic': wrap('*', '*', 'italic text'); break;
+                case 'heading': linePrefix('## ', 'Heading'); break;
+                case 'quote': linePrefix('> ', 'Quote'); break;
+                case 'list': linePrefix('- ', 'List item'); break;
+                case 'code': wrap('`', '`', 'code'); break;
+                case 'mark': {
+                    const color = colorSelect ? colorSelect.value : 'yellow';
+                    const prefix = color && color !== 'default' ? `==[${color}]` : '==';
+                    wrap(prefix, '==', 'highlighted text');
+                    break;
+                }
+                case 'video':
+                    linePrefix('@[video](', 'https://example.com/video.mp4)');
+                    break;
+                case 'youtube':
+                    linePrefix('@[youtube](', 'https://www.youtube.com/watch?v=VIDEO_ID)');
+                    break;
+                case 'iframe':
+                    linePrefix('@[iframe](', 'https://example.com/embed)');
+                    break;
+                default:
+                    return;
+            }
+
+            textarea.value = value.slice(0, start) + insert + value.slice(end);
+            textarea.focus();
+            textarea.setSelectionRange(cursorStart, cursorEnd);
+        });
+    });
 }
 
 // Load user stories from localStorage
@@ -380,7 +459,12 @@ function openEditStoryModal(index) {
     // Fill content
     const editStoryContent = document.getElementById('editStoryContent');
     if (editStoryContent) {
-        editStoryContent.value = Array.isArray(story.content) ? story.content.join('\n') : story.content || '';
+        if (Array.isArray(story.content)) {
+            const hasMultiline = story.content.some(p => String(p || '').indexOf('\n') !== -1);
+            editStoryContent.value = story.content.join(hasMultiline ? '\n\n' : '\n');
+        } else {
+            editStoryContent.value = story.content || '';
+        }
     }
 
     // Split the single description into editable text and its video.
@@ -470,7 +554,9 @@ function handleEditStorySubmit(e) {
     }
 
     // Process content
-    const content = contentText.split('\n').filter(line => line.trim() !== '');
+    const content = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.splitInputParagraphs(contentText)
+        : contentText.split('\n').filter(line => line.trim() !== '');
     const wordCount = calculateWordCount(content);
 
     // Process dictionaries
@@ -983,7 +1069,12 @@ function validateStory(story) {
 }
 
 function calculateWordCount(content) {
-    return content.join(' ').split(/\s+/).length;
+    const arr = Array.isArray(content) ? content : [String(content || '')];
+    const plain = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.strip(arr)
+        : arr.join(' ');
+    const words = plain.trim().split(/\s+/).filter(Boolean);
+    return words.length;
 }
 
 /* --------------------------------------------------------------------------
@@ -1123,8 +1214,10 @@ function handleFormSubmit(e) {
         return;
     }
 
-    // Split content into paragraphs
-    const content = contentText.split('\n').filter(line => line.trim() !== '');
+    // Split content into paragraphs (preserving multi-line Markdown blocks)
+    const content = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.splitInputParagraphs(contentText)
+        : contentText.split('\n').filter(line => line.trim() !== '');
 
     // Process dictionaries
     let dictionaries = undefined;
@@ -1275,20 +1368,32 @@ function showStoryPreview() {
     }
 
     // Calculate word count
-    const content = contentText.split('\n').filter(line => line.trim() !== '');
+    const content = window.IStoriesMarkdown
+        ? window.IStoriesMarkdown.splitInputParagraphs(contentText)
+        : contentText.split('\n').filter(line => line.trim() !== '');
     const wordCount = calculateWordCount(content);
     document.getElementById('previewWordCount').textContent = wordCount;
 
     // Display author
     document.getElementById('previewAuthor').textContent = author || 'Anonymous';
 
-    // Display content (title/content direction follows the story language).
+    // Display content with Markdown, media embeds, and colored marks
     const previewText = document.getElementById('previewText');
-    previewText.innerHTML = content.map(para => `<p>${para}</p>`).join('');
+    if (window.IStoriesMarkdown) {
+        const blocks = window.IStoriesMarkdown.splitParagraphs(content);
+        previewText.innerHTML = blocks
+            .map(para => `<div class="md-preview-block">${window.IStoriesMarkdown.renderParagraph(para)}</div>`)
+            .join('');
+    } else {
+        previewText.innerHTML = content.map(para => `<p>${para}</p>`).join('');
+    }
 
     if (typeof applyTextDirection === 'function') {
+        const plainPreview = window.IStoriesMarkdown
+            ? window.IStoriesMarkdown.strip(content)
+            : content.join(' ');
         applyTextDirection(document.getElementById('previewTitle'), title, lang);
-        applyTextDirection(previewText, content.join(' '), lang);
+        applyTextDirection(previewText, plainPreview, lang);
         applyTextDirection(document.getElementById('previewAuthor'), author || 'Anonymous', lang);
     }
 

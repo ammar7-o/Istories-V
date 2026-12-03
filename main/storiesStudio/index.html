@@ -404,10 +404,35 @@ Enter one dictionary path per line"></textarea>
                                         <label for="storyContent">
                                             <i class="fas fa-align-left"></i> Story Content *
                                         </label>
+                                        <div class="md-toolbar" data-md-toolbar="storyContent" role="toolbar" aria-label="Markdown formatting">
+                                            <button type="button" data-md-action="bold" title="Bold (**text**)"><i class="fas fa-bold"></i></button>
+                                            <button type="button" data-md-action="italic" title="Italic (*text*)"><i class="fas fa-italic"></i></button>
+                                            <button type="button" data-md-action="heading" title="Heading (## )"><i class="fas fa-heading"></i></button>
+                                            <button type="button" data-md-action="quote" title="Quote (> )"><i class="fas fa-quote-right"></i></button>
+                                            <button type="button" data-md-action="list" title="List (- )"><i class="fas fa-list-ul"></i></button>
+                                            <button type="button" data-md-action="code" title="Code (`code`)"><i class="fas fa-code"></i></button>
+                                            <span class="md-toolbar-sep" aria-hidden="true"></span>
+                                            <select class="md-mark-color-select" aria-label="Mark color" title="Mark color">
+                                                <option value="yellow">Yellow</option>
+                                                <option value="orange">Orange</option>
+                                                <option value="green">Green</option>
+                                                <option value="teal">Teal</option>
+                                                <option value="cyan">Cyan</option>
+                                                <option value="blue">Blue</option>
+                                                <option value="purple">Purple</option>
+                                                <option value="pink">Pink</option>
+                                                <option value="red">Red</option>
+                                            </select>
+                                            <button type="button" data-md-action="mark" title="Highlight mark (==[color]text==)"><i class="fas fa-highlighter"></i></button>
+                                            <span class="md-toolbar-sep" aria-hidden="true"></span>
+                                            <button type="button" data-md-action="video" title="Insert Video (@[video](url))"><i class="fas fa-video"></i></button>
+                                            <button type="button" data-md-action="youtube" title="Insert YouTube (@[youtube](url))"><i class="fab fa-youtube"></i></button>
+                                            <button type="button" data-md-action="iframe" title="Insert Iframe (@[iframe](url))"><i class="fas fa-window-maximize"></i></button>
+                                        </div>
                                         <textarea id="storyContent" rows="8"
-                                            placeholder="Type your story here. Each paragraph should be on a new line."
+                                            placeholder="Type your story here. Supports Markdown (**bold**, # headings, ==[blue]marks==), @[video](url), @[youtube](url), &lt;video&gt; and &lt;iframe&gt;."
                                             required></textarea>
-                                        <small>Each line will be treated as a separate paragraph</small>
+                                        <small>Supports Markdown, <code>==[color]text==</code> / <code>&lt;mark class="mark-blue"&gt;</code>, <code>&lt;video&gt;</code>, and <code>&lt;iframe&gt;</code>.</small>
                                     </div>
 
                                     <div class="form-group">
@@ -583,9 +608,9 @@ Enter one dictionary path per line"></textarea>
     "coverType": "emoji",                            // #emoji #image #icon
     "description": "Shown in the reader's Description tab. You can include a YouTube iframe here too.", // #optional #plain-text #youtube-iframe
     "content": [
-        "Once upon a time, in a small village nestled between mountains...",   // #one-string-per-paragraph
-        "The young hero set out on a journey filled with challenges.",         // you can use <span class="mark"></span> as marked word
-        "Each step brought new lessons and unforgettable experiences."         // you can use </img> for add images
+        "Once upon a time, in a small village nestled between mountains...",   // #one-string-per-paragraph #supports-markdown
+        "The young hero set out on a ==[blue]journey== filled with **challenges**.", // #colored-mark: ==[color]word== or <mark class="mark-green">
+        "Each step brought new lessons. @[video](https://example.com/clip.mp4)"      // #media: ![img](url), @[video](url), <video>, <iframe>
     ],
       "content-tr": [
         "",   // #one-string-per-paragraph
@@ -846,10 +871,35 @@ Enter one dictionary path per line"></textarea>
                                         <label for="editStoryContent">
                                             <i class="fas fa-align-left"></i> Story Content *
                                         </label>
+                                        <div class="md-toolbar" data-md-toolbar="editStoryContent" role="toolbar" aria-label="Markdown formatting">
+                                            <button type="button" data-md-action="bold" title="Bold (**text**)"><i class="fas fa-bold"></i></button>
+                                            <button type="button" data-md-action="italic" title="Italic (*text*)"><i class="fas fa-italic"></i></button>
+                                            <button type="button" data-md-action="heading" title="Heading (## )"><i class="fas fa-heading"></i></button>
+                                            <button type="button" data-md-action="quote" title="Quote (> )"><i class="fas fa-quote-right"></i></button>
+                                            <button type="button" data-md-action="list" title="List (- )"><i class="fas fa-list-ul"></i></button>
+                                            <button type="button" data-md-action="code" title="Code (`code`)"><i class="fas fa-code"></i></button>
+                                            <span class="md-toolbar-sep" aria-hidden="true"></span>
+                                            <select class="md-mark-color-select" aria-label="Mark color" title="Mark color">
+                                                <option value="yellow">Yellow</option>
+                                                <option value="orange">Orange</option>
+                                                <option value="green">Green</option>
+                                                <option value="teal">Teal</option>
+                                                <option value="cyan">Cyan</option>
+                                                <option value="blue">Blue</option>
+                                                <option value="purple">Purple</option>
+                                                <option value="pink">Pink</option>
+                                                <option value="red">Red</option>
+                                            </select>
+                                            <button type="button" data-md-action="mark" title="Highlight mark (==[color]text==)"><i class="fas fa-highlighter"></i></button>
+                                            <span class="md-toolbar-sep" aria-hidden="true"></span>
+                                            <button type="button" data-md-action="video" title="Insert Video (@[video](url))"><i class="fas fa-video"></i></button>
+                                            <button type="button" data-md-action="youtube" title="Insert YouTube (@[youtube](url))"><i class="fab fa-youtube"></i></button>
+                                            <button type="button" data-md-action="iframe" title="Insert Iframe (@[iframe](url))"><i class="fas fa-window-maximize"></i></button>
+                                        </div>
                                         <textarea id="editStoryContent" rows="8"
-                                            placeholder="Type your story here. Each paragraph should be on a new line."
+                                            placeholder="Type your story here. Supports Markdown (**bold**, # headings, ==[blue]marks==), @[video](url), @[youtube](url), &lt;video&gt; and &lt;iframe&gt;."
                                             required></textarea>
-                                        <small>Each line will be treated as a separate paragraph</small>
+                                        <small>Supports Markdown, <code>==[color]text==</code> / <code>&lt;mark class="mark-blue"&gt;</code>, <code>&lt;video&gt;</code>, and <code>&lt;iframe&gt;</code>.</small>
                                     </div>
 
                                     <div class="form-group">

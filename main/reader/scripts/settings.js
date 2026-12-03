@@ -1,7 +1,7 @@
 
 let fontSize = 1.2; // rem
 let lineHeight = 1.8;
-let noTranslatedWords = false; // Add this line
+let noTranslatedWords = true; // Enabled by default so words without translations stay unhighlighted
 // settings
 const settingsButton = document.getElementById("settings-button");
 const settingsPage = document.getElementById("settings-page");
@@ -168,11 +168,9 @@ function loadFontSettings() {
         storyText.style.fontFamily = savedFontFamily;
     }
 
-    // Load no translated words setting - ADD THIS
+    // Load no translated words setting (defaults to true)
     const savedNoTranslatedWords = localStorage.getItem('noTranslatedWords');
-    if (savedNoTranslatedWords !== null) {
-        noTranslatedWords = savedNoTranslatedWords === 'true';
-    }
+    noTranslatedWords = savedNoTranslatedWords !== null ? savedNoTranslatedWords === 'true' : true;
 
     console.log('Font settings loaded:', { fontSize, lineHeight, savedFontFamily, noTranslatedWords });
 }
@@ -899,9 +897,11 @@ function addTranslationButtons() {
     paragraphs.forEach((paragraph, index) => {
         // Check if buttons already exist
         if (paragraph.querySelector('.paragraph-buttons')) return;
+        if (paragraph.classList.contains('paragraph--media') || paragraph.classList.contains('paragraph--divider')) return;
 
         // Get paragraph text
         const text = paragraph.textContent.trim();
+        if (!text) return;
 
         // Create button container
         const buttonContainer = document.createElement('div');
@@ -1400,10 +1400,10 @@ function initNoTranslatedWords() {
         noTranslatedWords = savedPreference === 'true';
         noTranslatedWordsToggle.checked = noTranslatedWords;
     } else {
-        // If no preference is saved, use the default (false - show translations)
+        // Default to enabled when no preference has been saved yet
         noTranslatedWords = true;
-        noTranslatedWordsToggle.checked = noTranslatedWords;
-        localStorage.setItem('noTranslatedWords', 'false');
+        noTranslatedWordsToggle.checked = true;
+        localStorage.setItem('noTranslatedWords', 'true');
     }
 
     // Apply the CSS styling based on saved preference
